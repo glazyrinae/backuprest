@@ -1,0 +1,27 @@
+# sudo chown -R andrey:andrey ssh
+# chmod 700 ssh
+# chmod 600 ssh/id_rsa ssh/config ssh/known_hosts  # и другие приватные файлы
+# chmod 644 ssh/id_rsa.pub                        # если нужен публичный ключ
+
+
+
+services:
+  pgbackrest:
+    build:
+      context: ./deploy
+      dockerfile: ./Dockerfile
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    environment:
+      HOME: /home/pgbackrest              # ← обязательно!
+      PGBACKREST_CONFIG_PATH: /etc/pgbackrest
+      PGREST_SSH_FIX_PERMS: "0"
+    volumes:
+      - ./config:/etc/pgbackrest
+      - ./ssh:/home/pgbackrest/.ssh
+      - ./logs:/var/log/pgbackrest
+      - ./tmp_pgbackrest:/tmp/pgbackrest
+    # Для теста используем простую команду
+    command:
+      - --config=/etc/pgbackrest/nodes/${PGBACKREST_NODE}/pgbackrest.conf
+      - --stanza=${PGBACKREST_NODE}
+      - check
